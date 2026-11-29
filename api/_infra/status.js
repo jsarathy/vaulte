@@ -71,12 +71,3 @@ export const openIssues = (list) => ({
       items: bullets(i.body),
     })),
 });
-
-/** The canary workflow's recent runs (newest first): how each ended and when. */
-export const canaryRuns = (json) => ({
-  runs: (json?.workflow_runs || []).slice(0, 5).map((r) => ({
-    status: String(r.status || ""),
-    conclusion: r.conclusion ? String(r.conclusion) : null,
-    at: r.updated_at || r.created_at || null,
-  })),
-});
