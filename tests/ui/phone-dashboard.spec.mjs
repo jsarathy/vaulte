@@ -305,12 +305,6 @@ const INFRA = {
       },
     ],
   },
-  canary: {
-    runs: [
-      { status: "completed", conclusion: "success", at: infraAgo(3) },
-      { status: "completed", conclusion: "success", at: infraAgo(27) },
-    ],
-  },
   deployment: {
     environment: "Production",
     ref: "abc",
@@ -359,9 +353,7 @@ test("INFRASTRUCTURE in the phone popup shows the live lines and markers in larg
   await expect(dialog.locator('[data-link="GitHub Actions"]')).toContainText(
     "Latest on main: passed 1 hour ago",
   );
-  await expect(dialog.locator('[data-link="GitHub Actions"]')).toContainText(
-    "Ubuntu 26.04 canary: 2 of the last 2 runs passed",
-  );
+  await expect(dialog.locator('[data-link="GitHub Actions"]')).not.toContainText("canary"); // Fix 147
   await expect(dialog.locator('[data-link="GitHub issues"]')).toContainText(
     "Java 21 is behind the latest LTS, 25",
   );
