@@ -235,7 +235,7 @@ export default function TrajectoryDrawing({ series, cfg, L, chart }) {
       <TargetZone cfg={cfg} isPlan={series.isPlan} L={L} />
       <YAxis L={L} unit={series.unit} />
       <XAxis L={L} />
-      <Marks marks={series.marks} L={L} />
+      <Marks marks={series.marks ?? []} L={L} />
       <Lines series={series} L={L} />
       <Dots acts={series.acts} L={L} hoverPt={chart.hoverPt} />
       {L.full && <HoverAreas acts={series.acts} L={L} setHoverPt={chart.setHoverPt} />}
