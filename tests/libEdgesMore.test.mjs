@@ -156,27 +156,29 @@ const withWindow = (fn) => {
   }
 };
 
-test("trajectoryChart: the time span runs from the plan's first point to its last", () => {
+test("trajectoryChart: the weight time span is the fixed year, 10 Jul 2026 to 10 Jul 2027", () => {
   const series = chartSeries(LOG, "weight", PLAN);
   const L = chartLayout(series, PLAN, { full: false, box: {} });
-  assert.equal(L.tMin, series.projPts[0].t);
-  assert.equal(L.tMax, series.projPts[series.projPts.length - 1].t);
+  assert.equal(L.tMin, Date.UTC(2026, 6, 10));
+  assert.equal(L.tMax, Date.UTC(2027, 6, 10));
   assert.equal(L.span, L.tMax - L.tMin);
+  assert.equal(L.days, 365);
+  assert.equal(L.yStep, 1);
 });
 
 test("trajectoryChart: expanded, the padding and dots are 1.6 times the compact size", () => {
   const series = chartSeries(LOG, "weight", PLAN);
-  const L = chartLayout(series, PLAN, { full: true, box: { w: 3000, h: 900 } });
+  const L = chartLayout(series, PLAN, { full: true, box: { w: 9000, h: 900 } });
   near(L.k, 1.6);
   near(L.PAD.top, 19.2);
   near(L.PAD.right, 25.6);
   near(L.PAD.bottom, 80);
   near(L.PAD.left, 64);
-  near(L.r, 4.8); // 3 x 1.6: a wide chart has room for full-size dots
+  near(L.r, 4.8); // 3 x 1.6: a wide chart (24 px a day) has room for full-size dots
   near(L.actSW, 3.36); // 70% of r, under 2.5 x 1.6
   const c = chartLayout(series, PLAN, { full: false, box: {} });
   near(c.PAD.top, 12);
-  near(c.r, 3);
+  near(c.r, 0.6); // a year across 324 px is under a pixel a day: dots at their smallest
 });
 
 test("trajectoryChart: expanded with no measured area, the drawing follows the window", () => {

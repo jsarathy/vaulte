@@ -14,6 +14,7 @@ import {
   chartSeries,
   hasEnough,
   chartLayout,
+  clampPoints,
   yAxis,
   xTicks,
   dateLabel,
@@ -310,4 +311,68 @@ test("paths, scrolling, hover areas and the hover label", () => {
   assert.deepEqual(hoverBox({ t: 300, v: 51 }, label, box), { bx: 263, by: 63, bw: 74, bh: 20 });
   assert.deepEqual(hoverBox({ t: 50, v: 100 }, label, box).bx, 40); // kept inside on the left
   assert.deepEqual(hoverBox({ t: 530, v: 100 }, label, box).bx, 466); // … and on the right
+});
+
+test("weight chart: a fixed year, the plan curve cut at its end, gridlines every 1 kg (Fix 149)", () => {
+  const D = (iso) => Date.parse(iso);
+  const range = { from: D("2026-07-10"), to: D("2027-07-10") };
+  // inside: kept; a segment crossing the end is cut there with the value interpolated
+  const line = [
+    { t: D("2027-07-05"), v: 68.2 },
+    { t: D("2027-07-12"), v: 68.0 },
+  ];
+  const cut = clampPoints(line, range);
+  assert.equal(cut.length, 2);
+  assert.equal(cut[1].t, range.to);
+  assert.ok(Math.abs(cut[1].v - (68.2 - (0.2 * 5) / 7)) < 1e-9);
+  // a segment crossing the start is cut there; points wholly outside are dropped
+  const early = clampPoints(
+    [
+      { t: D("2026-07-01"), v: 90 },
+      { t: D("2026-07-11"), v: 80 },
+      { t: D("2028-01-01"), v: 70 },
+    ],
+    range,
+  );
+  assert.equal(early[0].t, range.from);
+  assert.ok(Math.abs(early[0].v - 81) < 1e-9);
+  assert.equal(early[1].t, D("2026-07-11"));
+  assert.equal(early.length, 3);
+  assert.deepEqual(clampPoints([], range), []);
+  assert.deepEqual(clampPoints([{ t: D("2030-01-01"), v: 1 }], range), []);
+
+  const cfg = {
+    startWeightKg: 86.5,
+    startDate: "2026-08-10",
+    targetWeightMinKg: 75,
+    targetWeightMaxKg: 77,
+    planAnchors: [
+      { week: 4, weightKg: 80 },
+      { week: 48, weightKg: 68 },
+    ],
+  };
+  const log = [
+    { date: "2026-08-10", actual: 86.5 },
+    { date: "2026-12-14", actual: 72.9 },
+    { date: "2027-08-01", actual: 60 }, // after the year: not plotted
+  ];
+  const series = chartSeries(log, "weight", cfg);
+  assert.equal(series.acts.length, 2);
+  assert.ok(series.projPts.every((p) => p.t >= range.from && p.t <= range.to));
+  assert.equal(series.projPts[series.projPts.length - 1].t, range.to);
+  const L = chartLayout(series, cfg, { full: false, box: {} });
+  assert.deepEqual([L.tMin, L.tMax, L.days], [range.from, range.to, 365]);
+  const { ticks, dec } = yAxis(L);
+  assert.equal(dec, 0);
+  assert.ok(ticks.length > 10);
+  ticks.slice(1).forEach((w, i) => assert.equal(w - ticks[i], 1));
+  // expanded: the whole year fits the width, no sideways scroll
+  assert.equal(chartLayout(series, cfg, { full: true, box: { w: 1000, h: 500 } }).W, 1000);
+  // other metrics keep their own scales
+  const body = chartSeries([{ date: "2026-09-01", renpho: { bmi: 25 } }], "bmi", cfg);
+  assert.equal(body.xRange, undefined);
+  assert.equal(
+    chartLayout({ ...body, acts: pts(25, 26) }, cfg, { full: true, box: { w: 100 } }).W > 100,
+    true,
+  );
 });

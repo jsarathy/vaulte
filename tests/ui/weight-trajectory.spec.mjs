@@ -1,7 +1,7 @@
 // tests/ui/weight-trajectory.spec.mjs — the Weight tab's Trajectory chart (Fix 26 PR 21): metric
 // tabs and their hover notes, legend, empty states, the drawing (compact and expanded, pinned to
-// tests/ui/fixtures/weight-trajectory.json), expanding / collapsing, scrolling to the latest
-// reading, re-fitting on resize, and the expanded view's hover label.
+// tests/ui/fixtures/weight-trajectory.json; weight is a fixed year, 10/07/2026 to 10/07/2027,
+// gridlines every 1 kg, Fix 149), expanding / collapsing, scrolling to the latest reading (BMI), re-fitting on resize, and the expanded view's hover label.
 // Re-record the drawings only for a deliberate visual change: UPDATE_GOLDEN=1 npx playwright test
 // weight-trajectory (then review the JSON diff).
 import { test, expect } from "./cover.mjs";
@@ -241,7 +241,7 @@ test("compact drawing: weight with plan, 2-wk avg and target zone; Renpho metric
   const texts = s.nodes.filter((n) => n.startsWith("text")).map((n) => n.split('"')[1]);
   expect(texts).toContain("Target 70–72 kg");
   expect(texts).toContain("kg");
-  expect(texts).toContain("17/08/2026");
+  expect(texts).toContain("10/07/2026"); // the weight chart starts on 10 Jul 2026
   expect(s.nodes.filter((n) => n.startsWith("circle")).length).toBe(READINGS.length);
   matchGolden("weight-compact", s);
 
@@ -319,10 +319,17 @@ test("expand, scroll to the latest reading, collapse; hover label", async ({ pag
       const lastX = Number(dots[dots.length - 1].getAttribute("cx"));
       return { left: el.scrollLeft, want: Math.round(Math.max(0, lastX - el.clientWidth * 0.75)) };
     });
-  await expect.poll(async () => (await scroll()).left).toBeGreaterThan(0);
-  const sc = await scroll();
-  expect(Math.abs(sc.left - sc.want)).toBeLessThanOrEqual(1);
+  // weight shows the whole year (10/07/2026 to 10/07/2027) in the panel width: nothing to scroll
+  const fit = await chartSvg(p).evaluate((svg) => {
+    const el = svg.parentElement;
+    return { over: el.scrollWidth - el.clientWidth, left: el.scrollLeft };
+  });
+  expect(fit.over).toBeLessThanOrEqual(1);
+  expect(fit.left).toBe(0);
   const s = await shape(p);
+  expect(s.nodes.filter((n) => n.startsWith("text")).map((n) => n.split('"')[1])).toContain(
+    "10/07/2026",
+  );
   expect(s.svg.height).toBe(String(Number(s.svg.height))); // drawn in real pixels
   matchGolden("weight-expanded", s);
 
@@ -344,7 +351,7 @@ test("expand, scroll to the latest reading, collapse; hover label", async ({ pag
     "17/08/2026 · 83.7 kg · 2-wk avg 83.7",
   );
   await chartSvg(p).locator('circle[fill="transparent"]').nth(0).dispatchEvent("mouseout");
-  await chartSvg(p).evaluate((svg) => (svg.parentElement.scrollLeft = 0)); // switching re-scrolls
+  await chartSvg(p).evaluate((svg) => (svg.parentElement.scrollLeft = 0)); // BMI re-scrolls
   await pill(p, "BMI").click();
   await expect(frame(p)).toHaveAttribute("title", "Double-click to collapse");
   await expect(chartSvg(p).locator("g[style] rect")).toHaveCount(0);
