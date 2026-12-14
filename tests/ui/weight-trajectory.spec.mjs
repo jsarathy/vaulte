@@ -243,8 +243,12 @@ test("compact drawing: weight with plan, 2-wk avg and target zone; Renpho metric
   expect(texts).toContain("kg");
   expect(texts).toContain("10/07/2026"); // the weight chart starts on 10 Jul 2026
   expect(s.nodes.filter((n) => n.startsWith("circle")).length).toBe(READINGS.length);
-  // Fix 151: the recalibration of 14 Dec 2026, a dashed purple vertical line with its label
-  expect(texts).toContain("Recalibrated 14 Dec");
+  // Fix 151/152: the recalibration of 14 Dec 2026, a dashed purple vertical line with its label
+  // "Model Recalibrated" running up along the line (rotated, ending at the top, left of it)
+  expect(texts).toContain("Model Recalibrated");
+  const note = s.nodes.find((n) => n.includes('"Model Recalibrated"'));
+  expect(note).toContain("transform=rotate(-90 ");
+  expect(note).toContain("text-anchor=end");
   const mark = s.nodes.filter((n) => n.includes("stroke=#8E24AA"));
   expect(mark.length).toBe(1);
   expect(mark[0]).toMatch(/^line \| x1=(\S+) \| x2=\1 \| /); // vertical
@@ -255,7 +259,7 @@ test("compact drawing: weight with plan, 2-wk avg and target zone; Renpho metric
     await pill(p, name).click();
     expect(await legend(p)).toEqual({ items: ["Projected", "Actual"], fontSize: "10px" });
     const other = await shape(p);
-    expect(other.nodes.some((n) => n.includes("Recalibrated"))).toBe(false); // weight only
+    expect(other.nodes.some((n) => n.includes("Model Recalibrated"))).toBe(false); // weight only
     matchGolden(`${name}-compact`, other);
   }
   expect(errs).toEqual([]);
