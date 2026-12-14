@@ -114,6 +114,31 @@ function XAxis({ L }) {
   );
 }
 
+const MARK = "#8E24AA";
+
+// A dashed vertical line at each recalibration date, labelled at the top
+function Marks({ marks, L }) {
+  return marks.map((m) => {
+    const x = L.xS(m.t);
+    return (
+      <g key={"m" + m.t} pointerEvents="none">
+        <line
+          x1={x}
+          x2={x}
+          y1={L.PAD.top}
+          y2={L.PAD.top + L.cH}
+          stroke={MARK}
+          strokeWidth={1.25 * L.k}
+          strokeDasharray={`${5 * L.k},${3 * L.k}`}
+        />
+        <text x={x + 3 * L.k} y={L.PAD.top + L.fs} fontSize={L.fs} fill={MARK}>
+          {m.label}
+        </text>
+      </g>
+    );
+  });
+}
+
 function Lines({ series, L }) {
   const plan = linePath(series.projPts, L);
   const actual = linePath(series.acts, L);
@@ -210,6 +235,7 @@ export default function TrajectoryDrawing({ series, cfg, L, chart }) {
       <TargetZone cfg={cfg} isPlan={series.isPlan} L={L} />
       <YAxis L={L} unit={series.unit} />
       <XAxis L={L} />
+      <Marks marks={series.marks ?? []} L={L} />
       <Lines series={series} L={L} />
       <Dots acts={series.acts} L={L} hoverPt={chart.hoverPt} />
       {L.full && <HoverAreas acts={series.acts} L={L} setHoverPt={chart.setHoverPt} />}
