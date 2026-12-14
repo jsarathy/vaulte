@@ -12,6 +12,22 @@ const MIN_DAY_PX = 12;
 const COMPACT = { W: 380, H: 230 };
 const Y_STEPS = [1, 2, 2.5, 5, 10];
 const X_STEP_DAYS = [1, 2, 3, 7, 14, 30, 61, 91, 182, 365];
+/** The weight chart's fixed year (Fix 149): 10 Jul 2026 to 10 Jul 2027, gridlines every 1 kg. */
+export const WEIGHT_X_RANGE = { from: Date.UTC(2026, 6, 10), to: Date.UTC(2027, 6, 10) };
+
+/** The points inside [from, to]; a segment crossing an end is cut there (value interpolated). */
+export function clampPoints(points, { from, to }) {
+  const out = [];
+  points.forEach((p, i) => {
+    const q = points[i - 1];
+    const crosses = (edge) => q && (q.t - edge) * (p.t - edge) < 0;
+    const at = (edge) => ({ t: edge, v: q.v + ((p.v - q.v) * (edge - q.t)) / (p.t - q.t) });
+    if (crosses(from)) out.push(at(from));
+    if (p.t >= from && p.t <= to) out.push(p);
+    if (crosses(to)) out.push(at(to));
+  });
+  return out;
+}
 
 /** Readings, oldest first: { t, v, date } for each dated row valOf finds a value in. */
 function readingsOf(rows, valOf) {
@@ -27,18 +43,23 @@ const planPoints = (cfg) =>
     .filter((p) => p.projected != null)
     .map((p) => ({ t: p.t, v: p.projected }));
 
-/** Everything plotted for a metric. Only weight has a plan curve and a 2-wk average. */
-export function chartSeries(weightLog, metric, cfg) {
-  const acts = readingsOf(weightLog, (row) =>
-    metric === "weight" ? row.actual : row.renpho?.[metric],
-  );
-  if (metric !== "weight")
-    return { isPlan: false, unit: metricUnit(metric), acts, avgPts: [], projPts: [] };
+/** The weight metric: readings inside the fixed year, the plan curve cut to it, the 2-wk average. */
+function weightSeries(weightLog, cfg) {
+  const { from, to } = WEIGHT_X_RANGE;
+  const acts = readingsOf(weightLog, (row) => row.actual).filter((a) => a.t >= from && a.t <= to);
   const readings = weightReadings(weightLog);
   const avgPts = acts
     .map((a) => ({ t: a.t, v: twoWeekAvgAt(readings, a.date) }))
     .filter((p) => p.v != null);
-  return { isPlan: true, unit: "kg", acts, avgPts, projPts: planPoints(cfg) };
+  const projPts = clampPoints(planPoints(cfg), WEIGHT_X_RANGE);
+  return { isPlan: true, unit: "kg", acts, avgPts, projPts, xRange: WEIGHT_X_RANGE, yStep: 1 };
+}
+
+/** Everything plotted for a metric. Only weight has a plan curve and a 2-wk average. */
+export function chartSeries(weightLog, metric, cfg) {
+  if (metric === "weight") return weightSeries(weightLog, cfg);
+  const acts = readingsOf(weightLog, (row) => row.renpho?.[metric]);
+  return { isPlan: false, unit: metricUnit(metric), acts, avgPts: [], projPts: [] };
 }
 
 /** A Body tab site's tape readings (cm). Its scale keeps at least 0.5 cm above and below. */
@@ -54,7 +75,11 @@ export const bodySeries = (bodyLog, site) => ({
 /** Drawable once there are two points of either the plan curve or the readings. */
 export const hasEnough = ({ projPts, acts }) => projPts.length >= 2 || acts.length >= 2;
 
-function timeSpan({ projPts, acts }) {
+function timeSpan({ projPts, acts, xRange }) {
+  if (xRange) {
+    const span = xRange.to - xRange.from || 1;
+    return { tMin: xRange.from, tMax: xRange.to, span, days: Math.max(1, span / DAY), fixed: true };
+  }
   const ts = [...projPts.map((p) => p.t), ...acts.map((a) => a.t)];
   const tMin = Math.min(...ts);
   const tMax = Math.max(...ts);
@@ -65,12 +90,12 @@ function timeSpan({ projPts, acts }) {
 const padding = (k) => ({ top: 12 * k, right: 16 * k, bottom: 50 * k, left: 40 * k }); // bottom: 45° dates
 
 /** Drawing size. Expanded: the measured area (else the window), wide enough for every day. */
-function canvas(full, days, box) {
+function canvas(full, { days, fixed }, box) {
   if (!full) return { k: 1, PAD: padding(1), ...COMPACT };
   const PAD = padding(1.6);
   const vw = box.w || (typeof window !== "undefined" ? window.innerWidth - 48 : 1200);
   const vh = box.h || (typeof window !== "undefined" ? window.innerHeight - 150 : 600);
-  const W = Math.max(vw, PAD.left + PAD.right + days * MIN_DAY_PX);
+  const W = fixed ? vw : Math.max(vw, PAD.left + PAD.right + days * MIN_DAY_PX); // fixed range: all of it
   return { k: 1.6, PAD, W, H: Math.max(300, vh - 22) }; // 22px leaves room for the scrollbar
 }
 
@@ -103,7 +128,7 @@ function dots(k, dayPx) {
 /** Sizes, scales and x / y mappers for the drawing. view: { full, box: { w, h } }. */
 export function chartLayout(series, cfg, view) {
   const time = timeSpan(series);
-  const { k, PAD, W, H } = canvas(view.full, time.days, view.box);
+  const { k, PAD, W, H } = canvas(view.full, time, view.box);
   const cW = W - PAD.left - PAD.right;
   const cH = H - PAD.top - PAD.bottom;
   const { minW, maxW } = valueRange(series, cfg);
@@ -111,7 +136,7 @@ export function chartLayout(series, cfg, view) {
   const xS = (t) => PAD.left + ((t - time.tMin) / time.span) * cW;
   const yS = (v) => PAD.top + cH - ((v - minW) / (maxW - minW)) * cH;
   const sizes = { k, PAD, W, H, cW, cH, fs: 8 * k, sw: 1.5 * k, dayPx, ...dots(k, dayPx) };
-  return { ...time, ...sizes, minW, maxW, xS, yS, full: view.full };
+  return { ...time, ...sizes, minW, maxW, xS, yS, full: view.full, yStep: series.yStep };
 }
 
 /** Enough decimals to show the step exactly (2.5 → 1, 0.25 → 2), so labels never collide. */
@@ -121,11 +146,11 @@ function decimalsFor(step) {
   return dec;
 }
 
-/** "Nice" y gridlines, ~6 (compact) or ~10 (expanded) whatever the scale (kg, %, kcal…). */
-export function yAxis({ minW, maxW, full }) {
+/** "Nice" y gridlines, ~6 (compact) or ~10 (expanded) whatever the scale (kg, %, kcal…); a fixed yStep (weight: 1 kg) overrides. */
+export function yAxis({ minW, maxW, full, yStep }) {
   const rawStep = (maxW - minW) / (full ? 10 : 6);
   const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
-  const step = Y_STEPS.map((m) => m * mag).find((s) => s >= rawStep);
+  const step = yStep || Y_STEPS.map((m) => m * mag).find((s) => s >= rawStep);
   const dec = decimalsFor(step);
   const ticks = [];
   for (let w = Math.ceil(minW / step) * step; w <= maxW + 1e-9; w += step)
