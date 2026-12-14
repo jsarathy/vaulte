@@ -14,6 +14,8 @@ const Y_STEPS = [1, 2, 2.5, 5, 10];
 const X_STEP_DAYS = [1, 2, 3, 7, 14, 30, 61, 91, 182, 365];
 /** The weight chart's fixed year (Fix 149): 10 Jul 2026 to 10 Jul 2027, gridlines every 1 kg. */
 export const WEIGHT_X_RANGE = { from: Date.UTC(2026, 6, 10), to: Date.UTC(2027, 6, 10) };
+/** Model recalibrations drawn on the weight chart as a dashed vertical line (Fix 151). */
+export const WEIGHT_MARKS = [{ t: Date.UTC(2026, 11, 14), label: "Recalibrated 14 Dec" }];
 
 /** The points inside [from, to]; a segment crossing an end is cut there (value interpolated). */
 export function clampPoints(points, { from, to }) {
@@ -52,14 +54,24 @@ function weightSeries(weightLog, cfg) {
     .map((a) => ({ t: a.t, v: twoWeekAvgAt(readings, a.date) }))
     .filter((p) => p.v != null);
   const projPts = clampPoints(planPoints(cfg), WEIGHT_X_RANGE);
-  return { isPlan: true, unit: "kg", acts, avgPts, projPts, xRange: WEIGHT_X_RANGE, yStep: 1 };
+  const marks = WEIGHT_MARKS.filter((m) => m.t >= from && m.t <= to);
+  return {
+    isPlan: true,
+    unit: "kg",
+    acts,
+    avgPts,
+    projPts,
+    marks,
+    xRange: WEIGHT_X_RANGE,
+    yStep: 1,
+  };
 }
 
 /** Everything plotted for a metric. Only weight has a plan curve and a 2-wk average. */
 export function chartSeries(weightLog, metric, cfg) {
   if (metric === "weight") return weightSeries(weightLog, cfg);
   const acts = readingsOf(weightLog, (row) => row.renpho?.[metric]);
-  return { isPlan: false, unit: metricUnit(metric), acts, avgPts: [], projPts: [] };
+  return { isPlan: false, unit: metricUnit(metric), acts, avgPts: [], projPts: [], marks: [] };
 }
 
 /** A Body tab site's tape readings (cm). Its scale keeps at least 0.5 cm above and below. */

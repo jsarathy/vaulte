@@ -15,6 +15,7 @@ import {
   hasEnough,
   chartLayout,
   clampPoints,
+  WEIGHT_MARKS,
   yAxis,
   xTicks,
   dateLabel,
@@ -136,6 +137,7 @@ test("series: weight with plan and 2-wk avg; other metrics on their own", () => 
     ],
     avgPts: [],
     projPts: [],
+    marks: [],
   });
   assert.equal(chartSeries(log, "bodyfat", cfg).unit, "%");
   assert.deepEqual(chartSeries([{ date: "2026-09-01", actual: 1 }], "bmi", cfg).acts, []);
@@ -375,4 +377,14 @@ test("weight chart: a fixed year, the plan curve cut at its end, gridlines every
     chartLayout({ ...body, acts: pts(25, 26) }, cfg, { full: true, box: { w: 100 } }).W > 100,
     true,
   );
+});
+
+test("weight chart: the recalibration mark sits at 14 Dec 2026, weight only (Fix 151)", () => {
+  assert.deepEqual(WEIGHT_MARKS, [{ t: Date.UTC(2026, 11, 14), label: "Recalibrated 14 Dec" }]);
+  const w = chartSeries([{ date: "2026-12-14", actual: 72.9 }], "weight", {});
+  assert.deepEqual(w.marks, WEIGHT_MARKS);
+  const L = chartLayout(w, {}, { full: false, box: {} });
+  assert.ok(L.xS(w.marks[0].t) > L.xS(L.tMin) && L.xS(w.marks[0].t) < L.xS(L.tMax));
+  const b = chartSeries([{ date: "2026-12-14", renpho: { bmi: 25 } }], "bmi", {});
+  assert.deepEqual(b.marks, []);
 });
