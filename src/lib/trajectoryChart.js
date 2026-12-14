@@ -15,7 +15,7 @@ const X_STEP_DAYS = [1, 2, 3, 7, 14, 30, 61, 91, 182, 365];
 /** The weight chart's fixed year (Fix 149): 10 Jul 2026 to 10 Jul 2027, gridlines every 1 kg. */
 export const WEIGHT_X_RANGE = { from: Date.UTC(2026, 6, 10), to: Date.UTC(2027, 6, 10) };
 /** Model recalibrations drawn on the weight chart as a dashed vertical line (Fix 151). */
-export const WEIGHT_MARKS = [{ t: Date.UTC(2026, 11, 14), label: "Recalibrated 14 Dec" }];
+export const WEIGHT_MARKS = [{ t: Date.UTC(2026, 11, 14), label: "Model Recalibrated" }];
 
 /** The points inside [from, to]; a segment crossing an end is cut there (value interpolated). */
 export function clampPoints(points, { from, to }) {

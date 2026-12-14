@@ -116,7 +116,7 @@ function XAxis({ L }) {
 
 const MARK = "#8E24AA";
 
-// A dashed vertical line at each recalibration date, labelled at the top
+// A dashed vertical line at each recalibration date, its label running up the line, ending at the top
 function Marks({ marks, L }) {
   return marks.map((m) => {
     const x = L.xS(m.t);
@@ -131,7 +131,14 @@ function Marks({ marks, L }) {
           strokeWidth={1.25 * L.k}
           strokeDasharray={`${5 * L.k},${3 * L.k}`}
         />
-        <text x={x + 3 * L.k} y={L.PAD.top + L.fs} fontSize={L.fs} fill={MARK}>
+        <text
+          x={x - 3 * L.k}
+          y={L.PAD.top + 4 * L.k}
+          fontSize={L.fs}
+          fill={MARK}
+          textAnchor="end"
+          transform={`rotate(-90 ${x - 3 * L.k} ${L.PAD.top + 4 * L.k})`}
+        >
           {m.label}
         </text>
       </g>

@@ -380,7 +380,7 @@ test("weight chart: a fixed year, the plan curve cut at its end, gridlines every
 });
 
 test("weight chart: the recalibration mark sits at 14 Dec 2026, weight only (Fix 151)", () => {
-  assert.deepEqual(WEIGHT_MARKS, [{ t: Date.UTC(2026, 11, 14), label: "Recalibrated 14 Dec" }]);
+  assert.deepEqual(WEIGHT_MARKS, [{ t: Date.UTC(2026, 11, 14), label: "Model Recalibrated" }]);
   const w = chartSeries([{ date: "2026-12-14", actual: 72.9 }], "weight", {});
   assert.deepEqual(w.marks, WEIGHT_MARKS);
   const L = chartLayout(w, {}, { full: false, box: {} });
