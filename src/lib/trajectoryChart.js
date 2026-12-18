@@ -17,11 +17,18 @@ export const WEIGHT_X_RANGE = { from: Date.UTC(2026, 6, 10), to: Date.UTC(2027, 
 /** Model recalibrations drawn on the weight chart as a dashed vertical line (Fix 151). */
 export const WEIGHT_MARKS = [{ t: Date.UTC(2026, 11, 14), label: "Model Recalibrated" }];
 
-/** Dose rows as { t, mg, date }: the dated rows whose Dose text starts with a positive number ("5mg"). */
-export function doseMarks(rows, { from, to }) {
+/** Doses as { t, v, mg, date }: dated rows whose Dose text starts with a positive number ("5mg"),
+ * placed on that day's weight reading. A dose day with no reading has no point to centre on. */
+export function doseMarks(rows, acts) {
+  const at = new Map(acts.map((a) => [a.date, a]));
   return rows
-    .map((row) => ({ t: Date.parse(row.date), mg: parseFloat(row.dose), date: row.date }))
-    .filter((d) => d.mg > 0 && d.t >= from && d.t <= to)
+    .filter((row) => at.has(row.date) && parseFloat(row.dose) > 0)
+    .map((row) => ({
+      t: at.get(row.date).t,
+      v: at.get(row.date).v,
+      mg: parseFloat(row.dose),
+      date: row.date,
+    }))
     .sort((a, b) => a.t - b.t);
 }
 
@@ -68,7 +75,7 @@ function weightSeries(weightLog, cfg) {
     avgPts,
     projPts: clampPoints(planPoints(cfg), WEIGHT_X_RANGE),
     marks: WEIGHT_MARKS.filter((m) => m.t >= from && m.t <= to),
-    doses: doseMarks(weightLog, WEIGHT_X_RANGE),
+    doses: doseMarks(weightLog, acts),
     xRange: WEIGHT_X_RANGE,
     yStep: 1,
   };
