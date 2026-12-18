@@ -388,3 +388,22 @@ test("weight chart: the recalibration mark sits at 14 Dec 2026, weight only (Fix
   const b = chartSeries([{ date: "2026-12-14", renpho: { bmi: 25 } }], "bmi", {});
   assert.deepEqual(b.marks, []);
 });
+
+test("weight chart: a dose row gets a mark at its date, sized by the number (Fix 153)", () => {
+  const log = [
+    { date: "2026-10-10", dose: "5mg" },
+    { date: "2026-10-03", dose: " 2.5 mg", actual: 80 },
+    { date: "2026-10-17", dose: "" },
+    { date: "2026-10-24", dose: "x" },
+    { date: "2026-01-01", dose: "5mg" }, // before the fixed year
+  ];
+  const w = chartSeries(log, "weight", {});
+  assert.deepEqual(
+    w.doses.map((d) => [d.date, d.mg]),
+    [
+      ["2026-10-03", 2.5],
+      ["2026-10-10", 5],
+    ],
+  );
+  assert.equal(chartSeries(log, "bmi", {}).doses, undefined);
+});
