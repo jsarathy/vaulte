@@ -146,6 +146,31 @@ function Marks({ marks, L }) {
   });
 }
 
+const DOSE = "#8D6E63";
+
+// A dotted brown vertical line centred on each dose date; it gets thicker with the dose (1 mg = 0.8px)
+function Doses({ doses, L }) {
+  return doses.map((d) => {
+    const x = L.xS(d.t);
+    const w = Math.max(0.8, d.mg * 0.8) * L.k;
+    return (
+      <line
+        key={"d" + d.date}
+        x1={x}
+        x2={x}
+        y1={L.PAD.top}
+        y2={L.PAD.top + L.cH}
+        stroke={DOSE}
+        strokeWidth={w}
+        strokeLinecap="round"
+        strokeDasharray={`0.1,${w * 2.2}`}
+        opacity="0.8"
+        pointerEvents="none"
+      />
+    );
+  });
+}
+
 function Lines({ series, L }) {
   const plan = linePath(series.projPts, L);
   const actual = linePath(series.acts, L);
@@ -243,6 +268,7 @@ export default function TrajectoryDrawing({ series, cfg, L, chart }) {
       <YAxis L={L} unit={series.unit} />
       <XAxis L={L} />
       <Marks marks={series.marks ?? []} L={L} />
+      <Doses doses={series.doses ?? []} L={L} />
       <Lines series={series} L={L} />
       <Dots acts={series.acts} L={L} hoverPt={chart.hoverPt} />
       {L.full && <HoverAreas acts={series.acts} L={L} setHoverPt={chart.setHoverPt} />}

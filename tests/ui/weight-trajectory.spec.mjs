@@ -41,7 +41,8 @@ const READINGS = Array.from({ length: 48 }, (_, i) => i)
       water: 55, // "Body water": sorted by name, not key
       bodyAge: 58, // note found by the lower-case key
     };
-    return { id: iso(i), actual, ...(i % 3 === 2 ? {} : { renpho }) };
+    const dose = i % 7 === 0 ? { dose: ["2.5mg", "5mg", "7.5mg"][(i / 7) % 3] } : {};
+    return { id: iso(i), actual, ...dose, ...(i % 3 === 2 ? {} : { renpho }) };
   });
 const NO_ACTUAL = { id: "2026-10-10", dose: "5mg" }; // planned row, no reading
 
