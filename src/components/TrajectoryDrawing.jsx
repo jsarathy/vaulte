@@ -148,7 +148,7 @@ function Marks({ marks, L }) {
 
 const DOSE = "#8D6E63";
 
-// A dotted brown vertical line centred on each dose date; it gets thicker with the dose (1 mg = 0.8px)
+// A dotted brown vertical line, 2 kg long, centred on the reading of each dose date; thicker with the dose (1 mg = 0.8px)
 function Doses({ doses, L }) {
   return doses.map((d) => {
     const x = L.xS(d.t);
@@ -158,8 +158,8 @@ function Doses({ doses, L }) {
         key={"d" + d.date}
         x1={x}
         x2={x}
-        y1={L.PAD.top}
-        y2={L.PAD.top + L.cH}
+        y1={L.yS(d.v + 1)}
+        y2={L.yS(d.v - 1)}
         stroke={DOSE}
         strokeWidth={w}
         strokeLinecap="round"
